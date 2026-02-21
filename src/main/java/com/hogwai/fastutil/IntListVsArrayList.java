@@ -18,7 +18,7 @@ import java.util.concurrent.TimeUnit;
 public class IntListVsArrayList {
 
     @Param({"100", "1000", "10000", "100000"})
-    public int listSize;
+    public int size;
 
     private ArrayList<Integer> javaArrayList;
     private IntList fastUtilList;
@@ -27,11 +27,11 @@ public class IntListVsArrayList {
 
     @Setup
     public void setup() {
-        javaArrayList = new ArrayList<>(listSize);
-        fastUtilList = new IntArrayList(listSize);
-        data = new int[listSize];
+        javaArrayList = new ArrayList<>(size);
+        fastUtilList = new IntArrayList(size);
+        data = new int[size];
         random = new Random(42);
-        for (int i = 0; i < listSize; i++) {
+        for (int i = 0; i < size; i++) {
             data[i] = i;
             javaArrayList.add(i);
             fastUtilList.add(i);
@@ -40,8 +40,8 @@ public class IntListVsArrayList {
 
     @Benchmark
     public void javaArrayListAdd(Blackhole blackhole) {
-        ArrayList<Integer> list = new ArrayList<>(listSize);
-        for (int i = 0; i < listSize; i++) {
+        ArrayList<Integer> list = new ArrayList<>(size);
+        for (int i = 0; i < size; i++) {
             list.add(data[i]);
         }
         blackhole.consume(list);
@@ -49,8 +49,8 @@ public class IntListVsArrayList {
 
     @Benchmark
     public void fastUtilListAdd(Blackhole blackhole) {
-        IntList list = new IntArrayList(listSize);
-        for (int i = 0; i < listSize; i++) {
+        IntList list = new IntArrayList(size);
+        for (int i = 0; i < size; i++) {
             list.add(data[i]);
         }
         blackhole.consume(list);
@@ -58,15 +58,43 @@ public class IntListVsArrayList {
 
     @Benchmark
     public void javaArrayListGet(Blackhole blackhole) {
-        for (int i = 0; i < listSize; i++) {
-            blackhole.consume(javaArrayList.get(random.nextInt(listSize)));
+        for (int i = 0; i < size; i++) {
+            blackhole.consume(javaArrayList.get(random.nextInt(size)));
         }
     }
 
     @Benchmark
     public void fastUtilListGet(Blackhole blackhole) {
-        for (int i = 0; i < listSize; i++) {
-            blackhole.consume(fastUtilList.getInt(random.nextInt(listSize)));
+        for (int i = 0; i < size; i++) {
+            blackhole.consume(fastUtilList.getInt(random.nextInt(size)));
         }
+    }
+
+    @Benchmark
+    public void javaArrayListRemove(Blackhole blackhole) {
+        ArrayList<Integer> list = new ArrayList<>(javaArrayList);
+        for (int i = size - 1; i >= 0; i--) {
+            list.remove(i);
+        }
+        blackhole.consume(list);
+    }
+
+    @Benchmark
+    public void fastUtilListRemove(Blackhole blackhole) {
+        IntList list = new IntArrayList(fastUtilList);
+        for (int i = size - 1; i >= 0; i--) {
+            list.removeInt(i);
+        }
+        blackhole.consume(list);
+    }
+
+    @Benchmark
+    public void javaArrayListIterate(Blackhole blackhole) {
+        javaArrayList.forEach(blackhole::consume);
+    }
+
+    @Benchmark
+    public void fastUtilListIterate(Blackhole blackhole) {
+        fastUtilList.forEach(blackhole::consume);
     }
 }

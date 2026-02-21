@@ -5,6 +5,7 @@ French version: [README_FR.md](README_fr.md)
 ## Table of Contents
 
 - [Description](#description)
+- [Environment](#environment)
 - [Prerequisites](#prerequisites)
 - [Installation](#installation)
 - [Running the Benchmarks](#running-the-benchmarks)
@@ -16,18 +17,33 @@ French version: [README_FR.md](README_fr.md)
   - [agrona](#agrona)
     - [ArrayList vs Agrona IntArrayList](#arraylist-vs-agrona-intarraylist)
     - [HashMap vs Agrona Int2IntHashMap](#hashmap-vs-agrona-int2inthashmap)
+    - [HashSet vs Agrona IntHashSet](#hashset-vs-agrona-inthashset)
   - [eclipse-collections](#eclipse-collections)
     - [HashSet vs Eclipse IntHashSet](#hashset-vs-eclipse-inthashset)
     - [ArrayList vs Eclipse IntArrayList](#arraylist-vs-eclipse-intarraylist)
     - [HashMap vs MutableIntIntMap](#hashmap-vs-mutableintintmap)
   - [HPPC](#hppc)
     - [HashMap vs IntIntMap](#hashmap-vs-intintmap)
+    - [ArrayList vs HPPC IntArrayList](#arraylist-vs-hppc-intarraylist)
+    - [HashSet vs HPPC IntHashSet](#hashset-vs-hppc-inthashset)
+  - [Chronicle Map](#chronicle-map)
+    - [HashMap vs ChronicleMap](#hashmap-vs-chroniclemap)
 
 ---
 
 ## Description
 
-This repository contains JMH (Java Microbenchmark Harness) benchmarks comparing the performance of standard Java collections from `java.util` with their optimized equivalents ([fastutil](https://github.com/vigna/fastutil), [agrona](https://github.com/aeron-io/agrona), [eclipse-collections](https://github.com/eclipse-collections/eclipse-collections), [HPPC](https://github.com/carrotsearch/hppc)).
+This repository contains JMH (Java Microbenchmark Harness) benchmarks comparing the performance of standard Java collections from `java.util` with their optimized equivalents ([fastutil](https://github.com/vigna/fastutil), [agrona](https://github.com/aeron-io/agrona), [eclipse-collections](https://github.com/eclipse-collections/eclipse-collections), [HPPC](https://github.com/carrotsearch/hppc), [Chronicle Map](https://github.com/OpenHFT/Chronicle-Map)).
+
+Operations benchmarked: `add`/`put`, `get`/`contains`, `remove`, and `iterate`.
+
+## Environment
+
+- **OS**: Win10
+- **CPU**: i7-7700HQ
+- **RAM**: 32GB
+- **JDK**: 21
+- **JMH**: 1.37
 
 ## Prerequisites
 
@@ -50,6 +66,12 @@ mvn clean install
 
 ## Running the Benchmarks
 
+### Command Line
+
+```bash
+mvn clean package && java -jar target/benchmarks.jar
+```
+
 ### IntelliJ
 
 To run the benchmarks directly from IntelliJ, you need to install the [JMH Java Microbenchmark Harness](https://plugins.jetbrains.com/plugin/7529-jmh-java-microbenchmark-harness) plugin.
@@ -62,9 +84,9 @@ Times are in microseconds (µs/op), measured with JMH (5 warm-up iterations, 5 m
 
 #### HashSet vs IntOpenHashSet
 
-The tables below present the benchmark results comparing `java.util.HashSet<Integer>` and `it.unimi.dsi.fastutil.ints.IntOpenHashSet` for the `add` and `contains` operations.
+The tables below present the benchmark results comparing `java.util.HashSet<Integer>` and `it.unimi.dsi.fastutil.ints.IntOpenHashSet` for the `add`, `contains`, `remove` and `iterate` operations.
 
-##### `add` Operation
+##### Operation `add`
 
 | Size     | java.util.HashSet (µs/op) | fastutil.IntOpenHashSet (µs/op) | Gain (ratio) |
 |----------|---------------------------|---------------------------------|----------------|
@@ -73,7 +95,7 @@ The tables below present the benchmark results comparing `java.util.HashSet<Inte
 | 10,000   | 142.175 ± 7.993           | 52.269 ± 8.926                  | ~2.72x         |
 | 100,000  | 2000.463 ± 76.154         | 739.544 ± 30.210                | ~2.70x         |
 
-##### `contains` Operation
+##### Operation `contains`
 
 | Size     | java.util.HashSet (µs/op) | fastutil.IntOpenHashSet (µs/op) | Gain (ratio) |
 |----------|---------------------------|---------------------------------|----------------|
@@ -82,16 +104,36 @@ The tables below present the benchmark results comparing `java.util.HashSet<Inte
 | 10,000   | 28.112 ± 3.126            | 12.116 ± 0.740                  | ~2.32x         |
 | 100,000  | 290.259 ± 28.938          | 189.197 ± 10.495                | ~1.53x         |
 
+##### Operation `remove`
+
+| Size     | java.util.HashSet (µs/op) | fastutil.IntOpenHashSet (µs/op) | Gain (ratio) |
+|----------|---------------------------|---------------------------------|----------------|
+| 100      | 2.875                     | 1.167                           | ~2.46x         |
+| 1000     | 33.531                    | 13.221                          | ~2.54x         |
+| 10,000   | 342.808                   | 331.707                         | ~1.03x         |
+| 100,000  | 5806.998                  | 3603.997                        | ~1.61x         |
+
+##### Operation `iterate`
+
+| Size     | java.util.HashSet (µs/op) | fastutil.IntOpenHashSet (µs/op) | Gain (ratio) |
+|----------|---------------------------|---------------------------------|----------------|
+| 100      | 0.525                     | 0.119                           | ~4.41x         |
+| 1000     | 9.483                     | 0.927                           | ~10.23x        |
+| 10,000   | 80.566                    | 37.088                          | ~2.17x         |
+| 100,000  | 1351.383                  | 952.769                         | ~1.42x         |
+
 ##### Observations
 
 - **add**: `IntOpenHashSet` is **2.7 to 5.3x faster**, with the maximum gain at 1000 elements.
 - **contains**: `IntOpenHashSet` is **1.5 to 2.8x faster**, with decreasing advantage for larger sizes.
+- **remove**: `IntOpenHashSet` is **1.03 to 2.54x faster**, with the best gains at small sizes and nearly identical performance at 10,000 elements.
+- **iterate**: `IntOpenHashSet` is **1.42 to 10.23x faster**, with a remarkable ~10x gain at 1,000 elements.
 
 #### ArrayList vs IntArrayList
 
-The tables below present the benchmark results comparing `java.util.ArrayList<Integer>` and `it.unimi.dsi.fastutil.ints.IntArrayList` for the `add` and `get` operations.
+The tables below present the benchmark results comparing `java.util.ArrayList<Integer>` and `it.unimi.dsi.fastutil.ints.IntArrayList` for the `add`, `get`, `remove` and `iterate` operations.
 
-##### `add` Operation
+##### Operation `add`
 
 | Size     | java.util.ArrayList (µs/op) | fastutil.IntArrayList (µs/op) | Gain (ratio) |
 |----------|-----------------------------|-------------------------------|----------------|
@@ -100,7 +142,7 @@ The tables below present the benchmark results comparing `java.util.ArrayList<In
 | 10,000   | 52.625 ± 2.441              | 12.416 ± 0.239                | ~4.24x         |
 | 100,000  | 563.262 ± 17.496            | 108.858 ± 4.085               | ~5.17x         |
 
-##### `get` Operation
+##### Operation `get`
 
 | Size     | java.util.ArrayList (µs/op) | fastutil.IntArrayList (µs/op) | Gain (ratio) |
 |----------|-----------------------------|-------------------------------|----------------|
@@ -109,16 +151,36 @@ The tables below present the benchmark results comparing `java.util.ArrayList<In
 | 10,000   | 129.480 ± 5.467             | 129.017 ± 11.554              | ~1.00x         |
 | 100,000  | 1622.351 ± 96.042           | 1811.133 ± 407.451            | ~0.90x         |
 
+##### Operation `remove`
+
+| Size     | java.util.ArrayList (µs/op) | fastutil.IntArrayList (µs/op) | Gain (ratio) |
+|----------|-----------------------------|-------------------------------|----------------|
+| 100      | 0.275                       | 0.104                         | ~2.64x         |
+| 1000     | 3.147                       | 1.054                         | ~2.99x         |
+| 10,000   | 28.662                      | 11.234                        | ~2.55x         |
+| 100,000  | 281.859                     | 120.243                       | ~2.34x         |
+
+##### Operation `iterate`
+
+| Size     | java.util.ArrayList (µs/op) | fastutil.IntArrayList (µs/op) | Gain (ratio) |
+|----------|-----------------------------|-------------------------------|----------------|
+| 100      | 0.086                       | 0.024                         | ~3.58x         |
+| 1000     | 0.836                       | 0.179                         | ~4.67x         |
+| 10,000   | 8.252                       | 2.093                         | ~3.94x         |
+| 100,000  | 93.657                      | 23.126                        | ~4.05x         |
+
 ##### Observations
 
 - **add**: `IntArrayList` is **4 to 5x faster**, with the maximum gain at 100,000 elements.
 - **get**: Performance is **nearly identical** (~1.0-1.02x), with slight variability at large scale where `ArrayList` may be marginally faster.
+- **remove**: `IntArrayList` is **2.34 to 2.99x faster**, with a consistent advantage across all sizes.
+- **iterate**: `IntArrayList` is **3.58 to 4.67x faster**, with the best gain at 1,000 elements.
 
 #### HashMap vs Int2IntOpenHashMap
 
-The tables below present the benchmark results comparing `java.util.HashMap<Integer, Integer>` and `it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap` for the `put` and `get` operations.
+The tables below present the benchmark results comparing `java.util.HashMap<Integer, Integer>` and `it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap` for the `put`, `get`, `remove` and `iterate` operations.
 
-##### `put` Operation
+##### Operation `put`
 
 | Size     | java.util.HashMap (µs/op) | fastutil.Int2IntOpenHashMap (µs/op) | Gain (ratio) |
 |----------|---------------------------|-------------------------------------|----------------|
@@ -127,7 +189,7 @@ The tables below present the benchmark results comparing `java.util.HashMap<Inte
 | 10,000   | 174.106 ± 6.519           | 76.930 ± 13.478                     | ~2.26x         |
 | 100,000  | 2751.915 ± 375.027        | 1122.377 ± 112.861                  | ~2.45x         |
 
-##### `get` Operation
+##### Operation `get`
 
 | Size     | java.util.HashMap (µs/op) | fastutil.Int2IntOpenHashMap (µs/op) | Gain (ratio) |
 |----------|---------------------------|-------------------------------------|----------------|
@@ -136,16 +198,36 @@ The tables below present the benchmark results comparing `java.util.HashMap<Inte
 | 10,000   | 266.739 ± 19.672          | 208.464 ± 9.795                     | ~1.28x         |
 | 100,000  | 6693.834 ± 1182.978       | 2468.793 ± 89.490                   | ~2.71x         |
 
+##### Operation `remove`
+
+| Size     | java.util.HashMap (µs/op) | fastutil.Int2IntOpenHashMap (µs/op) | Gain (ratio) |
+|----------|---------------------------|-------------------------------------|----------------|
+| 100      | 2.815                     | 1.697                               | ~1.66x         |
+| 1000     | 27.565                    | 24.462                              | ~1.13x         |
+| 10,000   | 308.798                   | 371.287                             | ~0.83x         |
+| 100,000  | 5749.331                  | 4814.876                            | ~1.19x         |
+
+##### Operation `iterate`
+
+| Size     | java.util.HashMap (µs/op) | fastutil.Int2IntOpenHashMap (µs/op) | Gain (ratio) |
+|----------|---------------------------|-------------------------------------|----------------|
+| 100      | 0.384                     | 0.977                               | ~0.39x         |
+| 1000     | 3.884                     | 9.634                               | ~0.40x         |
+| 10,000   | 34.392                    | 210.628                             | ~0.16x         |
+| 100,000  | 862.609                   | 1757.240                            | ~0.49x         |
+
 ##### Observations
 
 - **put**: `Int2IntOpenHashMap` is **2.3 to 3.9x faster**, with the maximum gain at 1000 elements.
 - **get**: Mixed results; `HashMap` is faster for 100 elements (~1.47x), but `Int2IntOpenHashMap` becomes **up to 2.7x faster** at 100,000 elements.
+- **remove**: Mixed results; `Int2IntOpenHashMap` is **1.13 to 1.66x faster** at small sizes, but `HashMap` is faster (~1.20x) at 10,000 elements.
+- **iterate**: `HashMap` is **significantly faster** across all sizes (~2 to 6x), indicating `Int2IntOpenHashMap` has slower iteration.
 
 ### agrona
 
 #### ArrayList vs Agrona IntArrayList
 
-The tables below present the benchmark results comparing `java.util.ArrayList<Integer>` and `org.agrona.collections.IntArrayList` for the `add` and `get` operations.
+The tables below present the benchmark results comparing `java.util.ArrayList<Integer>` and `org.agrona.collections.IntArrayList` for the `add`, `get`, `remove` and `iterate` operations.
 
 ##### Operation `add`
 
@@ -165,14 +247,34 @@ The tables below present the benchmark results comparing `java.util.ArrayList<In
 | 10,000   | 127.313 ± 3.796             | 143.565 ± 8.570             | ~0.89x         |
 | 100,000  | 1678.622 ± 147.345          | 1812.784 ± 69.776           | ~0.93x         |
 
+##### Operation `remove`
+
+| Size     | java.util.ArrayList (µs/op) | agrona.IntArrayList (µs/op) | Gain (ratio) |
+|----------|-----------------------------|-----------------------------|----------------|
+| 100      | 0.260                       | 0.320                       | ~0.81x         |
+| 1000     | 3.137                       | 6.427                       | ~0.49x         |
+| 10,000   | 27.644                      | 64.859                      | ~0.43x         |
+| 100,000  | 324.719                     | 612.336                     | ~0.53x         |
+
+##### Operation `iterate`
+
+| Size     | java.util.ArrayList (µs/op) | agrona.IntArrayList (µs/op) | Gain (ratio) |
+|----------|-----------------------------|-----------------------------|----------------|
+| 100      | 0.081                       | 0.135                       | ~0.60x         |
+| 1000     | 0.799                       | 3.142                       | ~0.25x         |
+| 10,000   | 8.697                       | 34.312                      | ~0.25x         |
+| 100,000  | 148.328                     | 341.120                     | ~0.43x         |
+
 ##### Observations
 
 - **add**: `IntArrayList` is **3.56 to 5.19x faster**, with the maximum gain at 100,000 elements.
 - **get**: `ArrayList` is slightly faster (~0.79 to 0.93x), but the differences are small and within the margins of error.
+- **remove**: `ArrayList` is **faster** across all sizes (~1.2 to 2.3x), indicating Agrona `IntArrayList` has slower element removal.
+- **iterate**: `ArrayList` is **significantly faster** (~2.3 to 4x), suggesting Agrona `IntArrayList` has higher iteration overhead.
 
 #### HashMap vs Agrona Int2IntHashMap
 
-The tables below present the benchmark results comparing `java.util.HashMap<Integer, Integer>` and `org.agrona.collections.Int2IntHashMap` for the `put` and `get` operations.
+The tables below present the benchmark results comparing `java.util.HashMap<Integer, Integer>` and `org.agrona.collections.Int2IntHashMap` for the `put`, `get`, `remove` and `iterate` operations.
 
 ##### Operation `put`
 
@@ -192,99 +294,226 @@ The tables below present the benchmark results comparing `java.util.HashMap<Inte
 | 10,000   | 306.371 ± 36.816          | 611.495 ± 869.572             | ~0.50x         |
 | 100,000  | 7610.090 ± 2464.821       | 4157.502 ± 644.385            | ~1.83x         |
 
+##### Operation `remove`
+
+| Size     | java.util.HashMap (µs/op) | agrona.Int2IntHashMap (µs/op) | Gain (ratio) |
+|----------|---------------------------|-------------------------------|----------------|
+| 100      | 2.813                     | 6.944                         | ~0.41x         |
+| 1000     | 29.222                    | 124.804                       | ~0.23x         |
+| 10,000   | 351.066                   | 819.778                       | ~0.43x         |
+| 100,000  | 5180.561                  | 8770.938                      | ~0.59x         |
+
+##### Operation `iterate`
+
+| Size     | java.util.HashMap (µs/op) | agrona.Int2IntHashMap (µs/op) | Gain (ratio) |
+|----------|---------------------------|-------------------------------|----------------|
+| 100      | 0.378                     | 0.709                         | ~0.53x         |
+| 1000     | 3.929                     | 19.063                        | ~0.21x         |
+| 10,000   | 37.541                    | 279.883                       | ~0.13x         |
+| 100,000  | 801.980                   | 3781.081                      | ~0.21x         |
+
 ##### Observations
 
 - **put**: `Int2IntHashMap` is **1.24 to 1.42x faster** for sizes 100 to 10,000, but **~1.5x slower** at 100,000 elements, with high variability.
 - **get**: `HashMap` is faster (~1.3-2x) for 100 to 10,000 elements, but `Int2IntHashMap` is **~1,83x faster** for 100 000 elements.
+- **remove**: `HashMap` is **significantly faster** across all sizes (~1.7 to 4.3x), indicating `Int2IntHashMap` has costly remove operations.
+- **iterate**: `HashMap` is **much faster** across all sizes (~1.9 to 7.5x), with the largest gap at 10,000 elements.
+
+#### HashSet vs Agrona IntHashSet
+
+The tables below present the benchmark results comparing `java.util.HashSet<Integer>` and `org.agrona.collections.IntHashSet` for the `add`, `contains`, `remove` and `iterate` operations.
+
+##### Operation `add`
+
+| Size     | java.util.HashSet (µs/op) | agrona.IntHashSet (µs/op) | Gain (ratio) |
+|----------|---------------------------|---------------------------|----------------|
+| 100      | 2.218                     | 0.974                     | ~2.28x         |
+| 1000     | 20.388                    | 8.534                     | ~2.39x         |
+| 10,000   | 199.048                   | 116.288                   | ~1.71x         |
+| 100,000  | 8676.784                  | 2678.657                  | ~3.24x         |
+
+##### Operation `contains`
+
+| Size     | java.util.HashSet (µs/op) | agrona.IntHashSet (µs/op) | Gain (ratio) |
+|----------|---------------------------|---------------------------|----------------|
+| 100      | 0.473                     | 0.361                     | ~1.31x         |
+| 1000     | 6.235                     | 3.807                     | ~1.64x         |
+| 10,000   | 60.453                    | 99.472                    | ~0.61x         |
+| 100,000  | 1007.752                  | 915.926                   | ~1.10x         |
+
+##### Operation `remove`
+
+| Size     | java.util.HashSet (µs/op) | agrona.IntHashSet (µs/op) | Gain (ratio) |
+|----------|---------------------------|---------------------------|----------------|
+| 100      | 3.004                     | 1.845                     | ~1.63x         |
+| 1000     | 38.006                    | 32.288                    | ~1.18x         |
+| 10,000   | 416.545                   | 453.023                   | ~0.92x         |
+| 100,000  | 9039.726                  | 6121.754                  | ~1.48x         |
+
+##### Operation `iterate`
+
+| Size     | java.util.HashSet (µs/op) | agrona.IntHashSet (µs/op) | Gain (ratio) |
+|----------|---------------------------|---------------------------|----------------|
+| 100      | 0.506                     | 0.431                     | ~1.17x         |
+| 1000     | 9.724                     | 7.630                     | ~1.27x         |
+| 10,000   | 73.733                    | 129.823                   | ~0.57x         |
+| 100,000  | 1360.261                  | 1679.892                  | ~0.81x         |
+
+##### Observations
+
+- **add**: `IntHashSet` is **1.71 to 3.24x faster**, with the best gain at 100,000 elements.
+- **contains**: Mixed results; `IntHashSet` is faster at 100 and 1,000 (~1.31-1.64x) but slower at 10,000 (~0.61x) and nearly even at 100,000 (~1.10x).
+- **remove**: `IntHashSet` is **1.18 to 1.63x faster** at small sizes, but slightly slower at 10,000 (~0.92x) and faster again at 100,000 (~1.48x).
+- **iterate**: Mixed results; `IntHashSet` is slightly faster at 100-1,000 (~1.17-1.27x) but slower at 10,000-100,000 (~0.57-0.81x).
 
 ### eclipse-collections
 
 #### HashSet vs Eclipse IntHashSet
 
-The tables below present the benchmark results comparing `java.util.HashSet<Integer>` and `org.eclipse.collections.impl.set.mutable.primitive.IntHashSet` for the `add` and `contains` operations.
+The tables below present the benchmark results comparing `java.util.HashSet<Integer>` and `org.eclipse.collections.impl.set.mutable.primitive.IntHashSet` for the `add`, `contains`, `remove` and `iterate` operations.
 
 ##### Operation `add`
 
 | Size     | java.util.HashSet (µs/op) | Eclipse IntHashSet (µs/op) | Gain (ratio)  |
 |----------|---------------------------|----------------------------|----------------|
-| 100      | 1,823 ± 0,190             | 0,494 ± 0,160              | ~3.69x         |
-| 1000     | 23,480 ± 6,174            | 8,385 ± 2,312              | ~2.80x         |
-| 10,000   | 231,990 ± 91,308          | 95,981 ± 4,390             | ~2.42x         |
-| 100,000  | 4253,353 ± 5232,318       | 1605,101 ± 71,214          | ~2.65x         |
+| 100      | 1.823 ± 0.190             | 0.494 ± 0.160              | ~3.69x         |
+| 1000     | 23.480 ± 6.174            | 8.385 ± 2.312              | ~2.80x         |
+| 10,000   | 231.990 ± 91.308          | 95.981 ± 4.390             | ~2.42x         |
+| 100,000  | 4253.353 ± 5232.318       | 1605.101 ± 71.214          | ~2.65x         |
 
 ##### Operation `contains`
 
 | Size     | java.util.HashSet (µs/op) | Eclipse IntHashSet (µs/op) | Gain (ratio)  |
 |----------|---------------------------|----------------------------|----------------|
-| 100      | 0,494 ± 0,057             | 0,346 ± 0,167              | ~1.43x         |
-| 1000     | 5,620 ± 0,420             | 8,005 ± 2,673              | ~0.70x         |
-| 10,000   | 66,996 ± 21,513           | 65,854 ± 5,298             | ~1.02x         |
-| 100,000  | 1316,742 ± 230,694        | 1195,077 ± 44,682          | ~1.10x         |
+| 100      | 0.494 ± 0.057             | 0.346 ± 0.167              | ~1.43x         |
+| 1000     | 5.620 ± 0.420             | 8.005 ± 2.673              | ~0.70x         |
+| 10,000   | 66.996 ± 21.513           | 65.854 ± 5.298             | ~1.02x         |
+| 100,000  | 1316.742 ± 230.694        | 1195.077 ± 44.682          | ~1.10x         |
+
+##### Operation `remove`
+
+| Size     | java.util.HashSet (µs/op) | Eclipse IntHashSet (µs/op) | Gain (ratio)  |
+|----------|---------------------------|----------------------------|----------------|
+| 100      | 3.113                     | 0.893                      | ~3.49x         |
+| 1000     | 39.094                    | 13.140                     | ~2.98x         |
+| 10,000   | 375.817                   | 273.286                    | ~1.38x         |
+| 100,000  | 6372.883                  | 3499.655                   | ~1.82x         |
+
+##### Operation `iterate`
+
+| Size     | java.util.HashSet (µs/op) | Eclipse IntHashSet (µs/op) | Gain (ratio)  |
+|----------|---------------------------|----------------------------|----------------|
+| 100      | 0.465                     | 0.179                      | ~2.60x         |
+| 1000     | 9.988                     | 1.317                      | ~7.59x         |
+| 10,000   | 88.745                    | 95.370                     | ~0.93x         |
+| 100,000  | 1356.300                  | 934.559                    | ~1.45x         |
 
 ##### Observations
 
 - **add**: `IntHashSet` is **2.42 to 3.69x faster**, with the maximum gain at 100 elements. Performance remains strong at scale despite high variability for `HashSet` at 100,000.
 - **contains**: Mixed results; `IntHashSet` is faster (~1.43x) at 100 elements but slower (~0.70x) at 1,000. Performance is nearly identical at 10,000 and 100,000 (~1.02-1.10x).
+- **remove**: `IntHashSet` is **1.38 to 3.49x faster**, with the strongest advantage at small sizes (~3.49x at 100 elements).
+- **iterate**: `IntHashSet` is **up to 7.59x faster** at 1,000 elements, but nearly identical at 10,000 (~0.93x) and moderately faster at 100,000 (~1.45x).
 
 #### ArrayList vs Eclipse IntArrayList
 
-The tables below present the benchmark results comparing `java.util.ArrayList<Integer>` and `org.eclipse.collections.impl.list.mutable.primitive.IntArrayList` for the `add` and `get` operations.
+The tables below present the benchmark results comparing `java.util.ArrayList<Integer>` and `org.eclipse.collections.impl.list.mutable.primitive.IntArrayList` for the `add`, `get`, `remove` and `iterate` operations.
 
 ##### Operation `add`
 
 | Size     | java.util.ArrayList (µs/op) | Eclipse IntArrayList (µs/op) | Gain (ratio)  |
 |----------|-----------------------------|------------------------------|----------------|
-| 100      | 0,501 ± 0,030               | 0,121 ± 0,012                | ~4.14x         |
-| 1000     | 5,288 ± 0,448               | 1,325 ± 0,102                | ~3.99x         |
-| 10,000   | 57,737 ± 4,016              | 14,139 ± 0,655               | ~4.08x         |
-| 100,000  | 587,736 ± 65,289            | 181,133 ± 155,147            | ~3.24x         |
+| 100      | 0.501 ± 0.030               | 0.121 ± 0.012                | ~4.14x         |
+| 1000     | 5.288 ± 0.448               | 1.325 ± 0.102                | ~3.99x         |
+| 10,000   | 57.737 ± 4.016              | 14.139 ± 0.655               | ~4.08x         |
+| 100,000  | 587.736 ± 65.289            | 181.133 ± 155.147            | ~3.24x         |
 
 ##### Operation `get`
 
 | Size     | java.util.ArrayList (µs/op) | Eclipse IntArrayList (µs/op) | Gain (ratio)  |
 |----------|-----------------------------|------------------------------|----------------|
-| 100      | 1,326 ± 0,057               | 1,356 ± 0,116                | ~0.98x         |
-| 1000     | 12,806 ± 0,305              | 13,208 ± 0,600               | ~0.97x         |
-| 10,000   | 136,481 ± 14,400            | 139,395 ± 7,133              | ~0.98x         |
-| 100,000  | 1692,195 ± 40,706           | 2055,078 ± 1042,478          | ~0.82x         |
+| 100      | 1.326 ± 0.057               | 1.356 ± 0.116                | ~0.98x         |
+| 1000     | 12.806 ± 0.305              | 13.208 ± 0.600               | ~0.97x         |
+| 10,000   | 136.481 ± 14.400            | 139.395 ± 7.133              | ~0.98x         |
+| 100,000  | 1692.195 ± 40.706           | 2055.078 ± 1042.478          | ~0.82x         |
+
+##### Operation `remove`
+
+| Size     | java.util.ArrayList (µs/op) | Eclipse IntArrayList (µs/op) | Gain (ratio)  |
+|----------|-----------------------------|------------------------------|----------------|
+| 100      | 0.270                       | 0.352                        | ~0.77x         |
+| 1000     | 2.955                       | 3.858                        | ~0.77x         |
+| 10,000   | 27.813                      | 40.377                       | ~0.69x         |
+| 100,000  | 296.726                     | 355.973                      | ~0.83x         |
+
+##### Operation `iterate`
+
+| Size     | java.util.ArrayList (µs/op) | Eclipse IntArrayList (µs/op) | Gain (ratio)  |
+|----------|-----------------------------|------------------------------|----------------|
+| 100      | 0.082                       | 0.022                        | ~3.73x         |
+| 1000     | 0.772                       | 0.177                        | ~4.36x         |
+| 10,000   | 7.349                       | 2.002                        | ~3.67x         |
+| 100,000  | 115.076                     | 21.628                       | ~5.32x         |
 
 ##### Observations
 
 - **add**: `IntArrayList` is **3.24 to 4.14x faster**, with a consistent gain for small and medium sizes, but slightly reduced at 100,000 elements due to high variability.
 - **get**: Performance is **almost identical** (~0.97-0.98x) for sizes from 100 to 10,000, with `ArrayList` being slightly faster (~1.22x) at 100,000.
+- **remove**: `ArrayList` is **slightly faster** across all sizes (~1.2 to 1.45x), indicating Eclipse `IntArrayList` has slower removal.
+- **iterate**: `IntArrayList` is **3.67 to 5.32x faster**, with the best gain at 100,000 elements.
 
 #### HashMap vs MutableIntIntMap
 
-The tables below present the benchmark results comparing `java.util.HashMap<Integer, Integer>` and `org.eclipse.collections.impl.map.mutable.primitive.IntIntHashMap` for the `put` and `get` operations.
+The tables below present the benchmark results comparing `java.util.HashMap<Integer, Integer>` and `org.eclipse.collections.impl.map.mutable.primitive.IntIntHashMap` for the `put`, `get`, `remove` and `iterate` operations.
 
 ##### Operation `put`
 
 | Size     | java.util.HashMap (µs/op) | Eclipse IntIntHashMap (µs/op) | Gain (ratio)  |
 |----------|---------------------------|-------------------------------|----------------|
-| 100      | 2,077 ± 0,319             | 0,626 ± 0,038                 | ~3.32x         |
-| 1000     | 21,543 ± 1,554            | 6,531 ± 0,574                 | ~3.30x         |
-| 10,000   | 185,059 ± 13,089          | 65,336 ± 6,458                | ~2.83x         |
-| 100,000  | 2657,581 ± 198,832        | 649,039 ± 100,905             | ~4.09x         |
+| 100      | 2.077 ± 0.319             | 0.626 ± 0.038                 | ~3.32x         |
+| 1000     | 21.543 ± 1.554            | 6.531 ± 0.574                 | ~3.30x         |
+| 10,000   | 185.059 ± 13.089          | 65.336 ± 6.458                | ~2.83x         |
+| 100,000  | 2657.581 ± 198.832        | 649.039 ± 100.905             | ~4.09x         |
 
 ##### Operation `get`
 
 | Size     | java.util.HashMap (µs/op) | Eclipse IntIntHashMap (µs/op) | Gain (ratio)  |
 |----------|---------------------------|-------------------------------|----------------|
-| 100      | 1,768 ± 0,360             | 1,505 ± 0,140                 | ~1.17x         |
-| 1000     | 20,620 ± 1,656            | 14,014 ± 0,273                | ~1.47x         |
-| 10,000   | 312,758 ± 58,560          | 148,900 ± 3,901               | ~2.10x         |
-| 100,000  | 7274,169 ± 1086,437       | 2318,541 ± 919,592            | ~3.14x         |
+| 100      | 1.768 ± 0.360             | 1.505 ± 0.140                 | ~1.17x         |
+| 1000     | 20.620 ± 1.656            | 14.014 ± 0.273                | ~1.47x         |
+| 10,000   | 312.758 ± 58.560          | 148.900 ± 3.901               | ~2.10x         |
+| 100,000  | 7274.169 ± 1086.437       | 2318.541 ± 919.592            | ~3.14x         |
+
+##### Operation `remove`
+
+| Size     | java.util.HashMap (µs/op) | Eclipse IntIntHashMap (µs/op) | Gain (ratio)  |
+|----------|---------------------------|-------------------------------|----------------|
+| 100      | 2.574                     | 1.130                         | ~2.28x         |
+| 1000     | 28.663                    | 13.196                        | ~2.17x         |
+| 10,000   | 327.668                   | 119.519                       | ~2.74x         |
+| 100,000  | 5547.759                  | 1237.273                      | ~4.48x         |
+
+##### Operation `iterate`
+
+| Size     | java.util.HashMap (µs/op) | Eclipse IntIntHashMap (µs/op) | Gain (ratio)  |
+|----------|---------------------------|-------------------------------|----------------|
+| 100      | 0.365                     | 0.137                         | ~2.66x         |
+| 1000     | 3.382                     | 1.074                         | ~3.15x         |
+| 10,000   | 37.805                    | 19.798                        | ~1.91x         |
+| 100,000  | 771.414                   | 196.404                       | ~3.93x         |
 
 ##### Observations
 
 - **put**: `IntIntHashMap` is **2.83 to 4.09x faster**, with increasing gains at scale (~4.09x at 100,000).
 - **get**: `IntIntHashMap` is **1.17 to 3.14x faster**, with a significant advantage at 100,000 elements (~3.14x).
+- **remove**: `IntIntHashMap` is **2.17 to 4.48x faster**, with increasing gains at larger sizes (~4.48x at 100,000).
+- **iterate**: `IntIntHashMap` is **1.91 to 3.93x faster**, with consistent gains across all sizes.
 
 ### HPPC
 
 #### HashMap vs IntIntMap
 
-The tables below present the results of the benchmark comparing `java.util.HashMap<Integer, Integer>` and `com.carrotsearch.hppc.IntIntMap` for the `put` and `get` operations.
+The tables below present the results of the benchmark comparing `java.util.HashMap<Integer, Integer>` and `com.carrotsearch.hppc.IntIntMap` for the `put`, `get`, `remove` and `iterate` operations.
 
 ##### Operation `put`
 
@@ -304,7 +533,129 @@ The tables below present the results of the benchmark comparing `java.util.HashM
 | 10,000   | 261.256 ± 19.658          | 243.807 ± 48.121        | ~1.07x       |
 | 100,000  | 6408.282 ± 1846.067       | 2939.504 ± 589.022      | ~2.18x       |
 
+##### Operation `remove`
+
+| Size     | java.util.HashMap (µs/op) | HPPC IntIntMap (µs/op) | Gain (ratio) |
+|----------|---------------------------|-------------------------|--------------|
+| 100      | 2.831                     | 2.688                   | ~1.05x       |
+| 1000     | 28.187                    | 39.446                  | ~0.71x       |
+| 10,000   | 333.040                   | 456.858                 | ~0.73x       |
+| 100,000  | 5708.995                  | 8687.697                | ~0.66x       |
+
+##### Operation `iterate`
+
+| Size     | java.util.HashMap (µs/op) | HPPC IntIntMap (µs/op) | Gain (ratio) |
+|----------|---------------------------|-------------------------|--------------|
+| 100      | 0.417                     | 1.189                   | ~0.35x       |
+| 1000     | 3.629                     | 16.995                  | ~0.21x       |
+| 10,000   | 34.763                    | 176.830                 | ~0.20x       |
+| 100,000  | 888.441                   | 3718.645                | ~0.24x       |
+
 ##### Observations
 
 - **put**: `IntIntMap` is **2.02x to 4.49x faster**, with the highest gain at 1,000 elements (~4.49x) but more moderate at larger sizes (~2.16x at 100,000).
 - **get**: Results are mixed; `HashMap` is faster at small sizes (~1.45x at 100 elements), but `IntIntMap` takes the lead at 100,000 (~2.18x).
+- **remove**: `HashMap` is **faster** for sizes 1,000+ (~1.4 to 1.5x), with nearly identical performance at 100 elements.
+- **iterate**: `HashMap` is **significantly faster** across all sizes (~2.9 to 5.1x), indicating HPPC `IntIntMap` has high iteration overhead.
+
+#### ArrayList vs HPPC IntArrayList
+
+The tables below present the benchmark results comparing `java.util.ArrayList<Integer>` and `com.carrotsearch.hppc.IntArrayList` for the `add`, `get`, `remove` and `iterate` operations.
+
+##### Operation `add`
+
+| Size     | java.util.ArrayList (µs/op) | HPPC IntArrayList (µs/op) | Gain (ratio) |
+|----------|-----------------------------|---------------------------|--------------|
+| 100      | 0.508                       | 0.111                     | ~4.58x       |
+| 1000     | 6.861                       | 1.333                     | ~5.15x       |
+| 10,000   | 66.908                      | 13.451                    | ~4.97x       |
+| 100,000  | 629.840                     | 139.298                   | ~4.52x       |
+
+##### Operation `get`
+
+| Size     | java.util.ArrayList (µs/op) | HPPC IntArrayList (µs/op) | Gain (ratio) |
+|----------|-----------------------------|---------------------------|--------------|
+| 100      | 1.338                       | 1.349                     | ~0.99x       |
+| 1000     | 13.666                      | 12.322                    | ~1.11x       |
+| 10,000   | 130.178                     | 122.383                   | ~1.06x       |
+| 100,000  | 1736.610                    | 1646.761                  | ~1.05x       |
+
+##### Operation `remove`
+
+| Size     | java.util.ArrayList (µs/op) | HPPC IntArrayList (µs/op) | Gain (ratio) |
+|----------|-----------------------------|---------------------------|--------------|
+| 100      | 0.295                       | 0.371                     | ~0.80x       |
+| 1000     | 3.061                       | 3.716                     | ~0.82x       |
+| 10,000   | 27.431                      | 36.431                    | ~0.75x       |
+| 100,000  | 305.568                     | 352.036                   | ~0.87x       |
+
+##### Operation `iterate`
+
+| Size     | java.util.ArrayList (µs/op) | HPPC IntArrayList (µs/op) | Gain (ratio) |
+|----------|-----------------------------|---------------------------|--------------|
+| 100      | 0.089                       | 0.209                     | ~0.43x       |
+| 1000     | 0.794                       | 3.832                     | ~0.21x       |
+| 10,000   | 7.775                       | 40.143                    | ~0.19x       |
+| 100,000  | 86.177                      | 399.791                   | ~0.22x       |
+
+##### Observations
+
+- **add**: `IntArrayList` is **4.52 to 5.15x faster**, with a very consistent gain across all sizes.
+- **get**: Performance is **nearly identical** (~0.99-1.11x), with a very slight advantage for HPPC at larger sizes.
+- **remove**: `ArrayList` is **slightly faster** across all sizes (~1.15 to 1.33x).
+- **iterate**: `ArrayList` is **significantly faster** (~2.3 to 5.2x), indicating HPPC `IntArrayList` has high iteration overhead.
+
+#### HashSet vs HPPC IntHashSet
+
+The tables below present the benchmark results comparing `java.util.HashSet<Integer>` and `com.carrotsearch.hppc.IntHashSet` for the `add`, `contains`, `remove` and `iterate` operations.
+
+##### Operation `add`
+
+| Size     | java.util.HashSet (µs/op) | HPPC IntHashSet (µs/op) | Gain (ratio) |
+|----------|---------------------------|--------------------------|--------------|
+| 100      | 2.015                     | 0.411                    | ~4.90x       |
+| 1000     | 20.087                    | 3.631                    | ~5.53x       |
+| 10,000   | 167.843                   | 64.506                   | ~2.60x       |
+| 100,000  | 8561.337                  | 972.934                  | ~8.80x       |
+
+##### Operation `contains`
+
+| Size     | java.util.HashSet (µs/op) | HPPC IntHashSet (µs/op) | Gain (ratio) |
+|----------|---------------------------|--------------------------|--------------|
+| 100      | 0.475                     | 0.246                    | ~1.93x       |
+| 1000     | 6.133                     | 2.781                    | ~2.21x       |
+| 10,000   | 74.047                    | 76.220                   | ~0.97x       |
+| 100,000  | 1011.087                  | 663.199                  | ~1.52x       |
+
+##### Operation `remove`
+
+| Size     | java.util.HashSet (µs/op) | HPPC IntHashSet (µs/op) | Gain (ratio) |
+|----------|---------------------------|--------------------------|--------------|
+| 100      | 3.305                     | 2.350                    | ~1.41x       |
+| 1000     | 37.292                    | 35.877                   | ~1.04x       |
+| 10,000   | 413.642                   | 398.844                  | ~1.04x       |
+| 100,000  | 6198.517                  | 5220.989                 | ~1.19x       |
+
+##### Operation `iterate`
+
+| Size     | java.util.HashSet (µs/op) | HPPC IntHashSet (µs/op) | Gain (ratio) |
+|----------|---------------------------|--------------------------|--------------|
+| 100      | 0.538                     | 0.591                    | ~0.91x       |
+| 1000     | 9.889                     | 16.928                   | ~0.58x       |
+| 10,000   | 78.715                    | 139.409                  | ~0.56x       |
+| 100,000  | 1347.971                  | 2306.722                 | ~0.58x       |
+
+##### Observations
+
+- **add**: `IntHashSet` is **2.60 to 8.80x faster**, with a remarkable ~8.80x gain at 100,000 elements.
+- **contains**: `IntHashSet` is **1.52 to 2.21x faster** at most sizes, with nearly identical performance at 10,000 (~0.97x).
+- **remove**: `IntHashSet` is **slightly faster** across all sizes (~1.04 to 1.41x), with the best gain at 100 elements.
+- **iterate**: `HashSet` is **faster** across all sizes (~1.1 to 1.8x), indicating HPPC `IntHashSet` has higher iteration overhead.
+
+### Chronicle Map
+
+#### HashMap vs ChronicleMap
+
+The tables below present the benchmark results comparing `java.util.HashMap<Integer, Integer>` and `net.openhft.chronicle.map.ChronicleMap` for the `put`, `get`, `remove` and `iterate` operations.
+
+> TODO - Results pending

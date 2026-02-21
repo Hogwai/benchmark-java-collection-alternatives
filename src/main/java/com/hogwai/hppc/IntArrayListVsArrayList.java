@@ -1,6 +1,6 @@
-package com.hogwai.agrona;
+package com.hogwai.hppc;
 
-import org.agrona.collections.IntArrayList;
+import com.carrotsearch.hppc.IntArrayList;
 import org.openjdk.jmh.annotations.*;
 import org.openjdk.jmh.infra.Blackhole;
 
@@ -20,20 +20,20 @@ public class IntArrayListVsArrayList {
     public int size;
 
     private ArrayList<Integer> javaArrayList;
-    private IntArrayList agronaIntArrayList;
+    private IntArrayList hppcIntArrayList;
     private int[] data;
     private Random random;
 
     @Setup
     public void setup() {
         javaArrayList = new ArrayList<>(size);
-        agronaIntArrayList = new IntArrayList(size, 0);
+        hppcIntArrayList = new IntArrayList(size);
         data = new int[size];
         random = new Random(42);
         for (int i = 0; i < size; i++) {
             data[i] = i;
             javaArrayList.add(i);
-            agronaIntArrayList.add(i);
+            hppcIntArrayList.add(i);
         }
     }
 
@@ -47,8 +47,8 @@ public class IntArrayListVsArrayList {
     }
 
     @Benchmark
-    public void agronaIntArrayListAdd(Blackhole blackhole) {
-        IntArrayList list = new IntArrayList(size, 0);
+    public void hppcIntArrayListAdd(Blackhole blackhole) {
+        IntArrayList list = new IntArrayList(size);
         for (int i = 0; i < size; i++) {
             list.add(data[i]);
         }
@@ -63,9 +63,42 @@ public class IntArrayListVsArrayList {
     }
 
     @Benchmark
-    public void agronaIntArrayListGet(Blackhole blackhole) {
+    public void hppcIntArrayListGet(Blackhole blackhole) {
         for (int i = 0; i < size; i++) {
-            blackhole.consume(agronaIntArrayList.get(random.nextInt(size)));
+            blackhole.consume(hppcIntArrayList.get(random.nextInt(size)));
+        }
+    }
+
+    @Benchmark
+    public void javaArrayListRemove(Blackhole blackhole) {
+        ArrayList<Integer> list = new ArrayList<>(javaArrayList);
+        for (int i = size - 1; i >= 0; i--) {
+            list.remove(i);
+        }
+        blackhole.consume(list);
+    }
+
+    @Benchmark
+    public void hppcIntArrayListRemove(Blackhole blackhole) {
+        IntArrayList list = new IntArrayList(size);
+        for (int i = 0; i < size; i++) {
+            list.add(hppcIntArrayList.get(i));
+        }
+        for (int i = size - 1; i >= 0; i--) {
+            list.removeAt(i);
+        }
+        blackhole.consume(list);
+    }
+
+    @Benchmark
+    public void javaArrayListIterate(Blackhole blackhole) {
+        javaArrayList.forEach(blackhole::consume);
+    }
+
+    @Benchmark
+    public void hppcIntArrayListIterate(Blackhole blackhole) {
+        for (var c = hppcIntArrayList.iterator(); c.hasNext(); ) {
+            blackhole.consume(c.next().value);
         }
     }
 }

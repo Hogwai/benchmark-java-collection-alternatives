@@ -1,5 +1,6 @@
 package com.hogwai.hppc;
 
+import com.carrotsearch.hppc.IntIntHashMap;
 import com.carrotsearch.hppc.IntIntMap;
 import org.openjdk.jmh.annotations.*;
 import org.openjdk.jmh.infra.Blackhole;
@@ -26,8 +27,8 @@ public class IntIntMapVsHashMap {
 
     @Setup
     public void setup() {
-        javaHashMap = new HashMap<>(size);
-        hppcIntIntMap = new com.carrotsearch.hppc.IntIntHashMap(size);
+        javaHashMap = HashMap.newHashMap(size);
+        hppcIntIntMap = new IntIntHashMap(size);
         data = new int[size];
         random = new Random(42);
         for (int i = 0; i < size; i++) {
@@ -39,7 +40,7 @@ public class IntIntMapVsHashMap {
 
     @Benchmark
     public void javaHashMapPut(Blackhole blackhole) {
-        HashMap<Integer, Integer> map = new HashMap<>(size);
+        HashMap<Integer, Integer> map = HashMap.newHashMap(size);
         for (int i = 0; i < size; i++) {
             map.put(data[i], data[i]);
         }
@@ -48,7 +49,7 @@ public class IntIntMapVsHashMap {
 
     @Benchmark
     public void hppcIntIntMapPut(Blackhole blackhole) {
-        IntIntMap map = new com.carrotsearch.hppc.IntIntHashMap(size);
+        IntIntMap map = new IntIntHashMap(size);
         for (int i = 0; i < size; i++) {
             map.put(data[i], data[i]);
         }
@@ -66,6 +67,40 @@ public class IntIntMapVsHashMap {
     public void hppcIntIntMapGet(Blackhole blackhole) {
         for (int i = 0; i < size; i++) {
             blackhole.consume(hppcIntIntMap.get(random.nextInt(size)));
+        }
+    }
+
+    @Benchmark
+    public void javaHashMapRemove(Blackhole blackhole) {
+        HashMap<Integer, Integer> map = new HashMap<>(javaHashMap);
+        for (int i = 0; i < size; i++) {
+            map.remove(data[i]);
+        }
+        blackhole.consume(map);
+    }
+
+    @Benchmark
+    public void hppcIntIntMapRemove(Blackhole blackhole) {
+        IntIntMap map = new IntIntHashMap(size);
+        for (var c = hppcIntIntMap.iterator(); c.hasNext(); ) {
+            var e = c.next();
+            map.put(e.key, e.value);
+        }
+        for (int i = 0; i < size; i++) {
+            map.remove(data[i]);
+        }
+        blackhole.consume(map);
+    }
+
+    @Benchmark
+    public void javaHashMapIterate(Blackhole blackhole) {
+        javaHashMap.forEach((k, v) -> blackhole.consume(v));
+    }
+
+    @Benchmark
+    public void hppcIntIntMapIterate(Blackhole blackhole) {
+        for (var c = hppcIntIntMap.iterator(); c.hasNext(); ) {
+            blackhole.consume(c.next().value);
         }
     }
 }

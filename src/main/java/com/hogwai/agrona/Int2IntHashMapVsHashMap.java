@@ -26,8 +26,8 @@ public class Int2IntHashMapVsHashMap {
 
     @Setup
     public void setup() {
-        javaHashMap = new HashMap<>(size);
-        agronaInt2IntHashMap = new Int2IntHashMap(size, 0.75f, -1);
+        javaHashMap = HashMap.newHashMap(size);
+        agronaInt2IntHashMap = new Int2IntHashMap(Integer.MIN_VALUE);
         data = new int[size];
         random = new Random(42);
         for (int i = 0; i < size; i++) {
@@ -39,7 +39,7 @@ public class Int2IntHashMapVsHashMap {
 
     @Benchmark
     public void javaHashMapPut(Blackhole blackhole) {
-        HashMap<Integer, Integer> map = new HashMap<>(size);
+        HashMap<Integer, Integer> map = HashMap.newHashMap(size);
         for (int i = 0; i < size; i++) {
             map.put(data[i], data[i]);
         }
@@ -48,7 +48,7 @@ public class Int2IntHashMapVsHashMap {
 
     @Benchmark
     public void agronaInt2IntHashMapPut(Blackhole blackhole) {
-        Int2IntHashMap map = new Int2IntHashMap(size, 0.75f, -1);
+        Int2IntHashMap map = new Int2IntHashMap(Integer.MIN_VALUE);
         for (int i = 0; i < size; i++) {
             map.put(data[i], data[i]);
         }
@@ -67,5 +67,34 @@ public class Int2IntHashMapVsHashMap {
         for (int i = 0; i < size; i++) {
             blackhole.consume(agronaInt2IntHashMap.get(random.nextInt(size)));
         }
+    }
+
+    @Benchmark
+    public void javaHashMapRemove(Blackhole blackhole) {
+        HashMap<Integer, Integer> map = new HashMap<>(javaHashMap);
+        for (int i = 0; i < size; i++) {
+            map.remove(data[i]);
+        }
+        blackhole.consume(map);
+    }
+
+    @Benchmark
+    public void agronaInt2IntHashMapRemove(Blackhole blackhole) {
+        Int2IntHashMap map = new Int2IntHashMap(Integer.MIN_VALUE);
+        agronaInt2IntHashMap.forEach((k, v) -> map.put(k, v));
+        for (int i = 0; i < size; i++) {
+            map.remove(data[i]);
+        }
+        blackhole.consume(map);
+    }
+
+    @Benchmark
+    public void javaHashMapIterate(Blackhole blackhole) {
+        javaHashMap.forEach((k, v) -> blackhole.consume(v));
+    }
+
+    @Benchmark
+    public void agronaInt2IntHashMapIterate(Blackhole blackhole) {
+        agronaInt2IntHashMap.forEach((k, v) -> blackhole.consume(v));
     }
 }

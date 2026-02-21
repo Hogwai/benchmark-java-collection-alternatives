@@ -1,4 +1,5 @@
 package com.hogwai.eclipsecollections;
+
 import org.eclipse.collections.api.set.primitive.MutableIntSet;
 import org.eclipse.collections.impl.factory.primitive.IntSets;
 import org.openjdk.jmh.annotations.*;
@@ -24,7 +25,7 @@ public class MutableIntSetVsHashSet {
 
     @Setup
     public void setup() {
-        javaHashSet = new HashSet<>(size);
+        javaHashSet = HashSet.newHashSet(size);
         eclipseIntHashSet = IntSets.mutable.withInitialCapacity(size);
         data = new int[size];
         for (int i = 0; i < size; i++) {
@@ -36,7 +37,7 @@ public class MutableIntSetVsHashSet {
 
     @Benchmark
     public void javaHashSetAdd(Blackhole blackhole) {
-        HashSet<Integer> set = new HashSet<>(size);
+        HashSet<Integer> set = HashSet.newHashSet(size);
         for (int i = 0; i < size; i++) {
             set.add(data[i]);
         }
@@ -64,5 +65,34 @@ public class MutableIntSetVsHashSet {
         for (int i = 0; i < size; i++) {
             blackhole.consume(eclipseIntHashSet.contains(data[i]));
         }
+    }
+
+    @Benchmark
+    public void javaHashSetRemove(Blackhole blackhole) {
+        HashSet<Integer> set = new HashSet<>(javaHashSet);
+        for (int i = 0; i < size; i++) {
+            set.remove(data[i]);
+        }
+        blackhole.consume(set);
+    }
+
+    @Benchmark
+    public void eclipseIntHashSetRemove(Blackhole blackhole) {
+        MutableIntSet set = IntSets.mutable.withInitialCapacity(size);
+        eclipseIntHashSet.forEach(set::add);
+        for (int i = 0; i < size; i++) {
+            set.remove(data[i]);
+        }
+        blackhole.consume(set);
+    }
+
+    @Benchmark
+    public void javaHashSetIterate(Blackhole blackhole) {
+        javaHashSet.forEach(blackhole::consume);
+    }
+
+    @Benchmark
+    public void eclipseIntHashSetIterate(Blackhole blackhole) {
+        eclipseIntHashSet.forEach(blackhole::consume);
     }
 }

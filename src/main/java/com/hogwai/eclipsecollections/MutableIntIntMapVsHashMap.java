@@ -1,4 +1,5 @@
 package com.hogwai.eclipsecollections;
+
 import org.eclipse.collections.api.map.primitive.MutableIntIntMap;
 import org.eclipse.collections.impl.factory.primitive.IntIntMaps;
 import org.openjdk.jmh.annotations.*;
@@ -26,7 +27,7 @@ public class MutableIntIntMapVsHashMap {
 
     @Setup
     public void setup() {
-        javaHashMap = new HashMap<>(size);
+        javaHashMap = HashMap.newHashMap(size);
         eclipseIntIntHashMap = IntIntMaps.mutable.withInitialCapacity(size);
         data = new int[size];
         random = new Random(42);
@@ -39,7 +40,7 @@ public class MutableIntIntMapVsHashMap {
 
     @Benchmark
     public void javaHashMapPut(Blackhole blackhole) {
-        HashMap<Integer, Integer> map = new HashMap<>(size);
+        HashMap<Integer, Integer> map = HashMap.newHashMap(size);
         for (int i = 0; i < size; i++) {
             map.put(data[i], data[i]);
         }
@@ -67,5 +68,34 @@ public class MutableIntIntMapVsHashMap {
         for (int i = 0; i < size; i++) {
             blackhole.consume(eclipseIntIntHashMap.get(random.nextInt(size)));
         }
+    }
+
+    @Benchmark
+    public void javaHashMapRemove(Blackhole blackhole) {
+        HashMap<Integer, Integer> map = new HashMap<>(javaHashMap);
+        for (int i = 0; i < size; i++) {
+            map.remove(data[i]);
+        }
+        blackhole.consume(map);
+    }
+
+    @Benchmark
+    public void eclipseIntIntHashMapRemove(Blackhole blackhole) {
+        MutableIntIntMap map = IntIntMaps.mutable.withInitialCapacity(size);
+        eclipseIntIntHashMap.forEachKeyValue((k, v) -> map.put(k, v));
+        for (int i = 0; i < size; i++) {
+            map.remove(data[i]);
+        }
+        blackhole.consume(map);
+    }
+
+    @Benchmark
+    public void javaHashMapIterate(Blackhole blackhole) {
+        javaHashMap.forEach((k, v) -> blackhole.consume(v));
+    }
+
+    @Benchmark
+    public void eclipseIntIntHashMapIterate(Blackhole blackhole) {
+        eclipseIntIntHashMap.forEachKeyValue((k, v) -> blackhole.consume(v));
     }
 }

@@ -1,4 +1,5 @@
 package com.hogwai.eclipsecollections;
+
 import org.eclipse.collections.api.list.primitive.MutableIntList;
 import org.eclipse.collections.impl.factory.primitive.IntLists;
 import org.openjdk.jmh.annotations.*;
@@ -67,5 +68,36 @@ public class MutableIntListVsArrayList {
         for (int i = 0; i < size; i++) {
             blackhole.consume(eclipseIntArrayList.get(random.nextInt(size)));
         }
+    }
+
+    @Benchmark
+    public void javaArrayListRemove(Blackhole blackhole) {
+        ArrayList<Integer> list = new ArrayList<>(javaArrayList);
+        for (int i = size - 1; i >= 0; i--) {
+            list.remove(i);
+        }
+        blackhole.consume(list);
+    }
+
+    @Benchmark
+    public void eclipseIntArrayListRemove(Blackhole blackhole) {
+        MutableIntList list = IntLists.mutable.withInitialCapacity(size);
+        for (int i = 0; i < size; i++) {
+            list.add(eclipseIntArrayList.get(i));
+        }
+        for (int i = size - 1; i >= 0; i--) {
+            list.removeAtIndex(i);
+        }
+        blackhole.consume(list);
+    }
+
+    @Benchmark
+    public void javaArrayListIterate(Blackhole blackhole) {
+        javaArrayList.forEach(blackhole::consume);
+    }
+
+    @Benchmark
+    public void eclipseIntArrayListIterate(Blackhole blackhole) {
+        eclipseIntArrayList.forEach(blackhole::consume);
     }
 }
