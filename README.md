@@ -26,28 +26,26 @@ French version: [README_FR.md](README_fr.md)
     - [HashMap vs IntIntMap](#hashmap-vs-intintmap)
     - [ArrayList vs HPPC IntArrayList](#arraylist-vs-hppc-intarraylist)
     - [HashSet vs HPPC IntHashSet](#hashset-vs-hppc-inthashset)
-  - [Chronicle Map](#chronicle-map)
-    - [HashMap vs ChronicleMap](#hashmap-vs-chroniclemap)
 
 ---
 
 ## Description
 
-This repository contains JMH (Java Microbenchmark Harness) benchmarks comparing the performance of standard Java collections from `java.util` with their optimized equivalents ([fastutil](https://github.com/vigna/fastutil), [agrona](https://github.com/aeron-io/agrona), [eclipse-collections](https://github.com/eclipse-collections/eclipse-collections), [HPPC](https://github.com/carrotsearch/hppc), [Chronicle Map](https://github.com/OpenHFT/Chronicle-Map)).
+This repository contains JMH (Java Microbenchmark Harness) benchmarks comparing the performance of standard Java collections from `java.util` with their optimized equivalents ([fastutil](https://github.com/vigna/fastutil), [agrona](https://github.com/aeron-io/agrona), [eclipse-collections](https://github.com/eclipse-collections/eclipse-collections), [HPPC](https://github.com/carrotsearch/hppc)).
 
 Operations benchmarked: `add`/`put`, `get`/`contains`, `remove`, and `iterate`.
 
 ## Environment
 
-- **OS**: Win10
-- **CPU**: i7-7700HQ
+- **OS**: Linux (WSL2)
+- **CPU**: AMD Ryzen 9 9950X3D
 - **RAM**: 32GB
-- **JDK**: 21
+- **JDK**: 25
 - **JMH**: 1.37
 
 ## Prerequisites
 
-- Java 21
+- Java 25
 - Maven 3.6.3 or higher (or use the wrapper)
 
 ## Installation
@@ -651,11 +649,3 @@ The tables below present the benchmark results comparing `java.util.HashSet<Inte
 - **contains**: `IntHashSet` is **1.52 to 2.21x faster** at most sizes, with nearly identical performance at 10,000 (~0.97x).
 - **remove**: `IntHashSet` is **slightly faster** across all sizes (~1.04 to 1.41x), with the best gain at 100 elements.
 - **iterate**: `HashSet` is **faster** across all sizes (~1.1 to 1.8x), indicating HPPC `IntHashSet` has higher iteration overhead.
-
-### Chronicle Map
-
-#### HashMap vs ChronicleMap
-
-The tables below present the benchmark results comparing `java.util.HashMap<Integer, Integer>` and `net.openhft.chronicle.map.ChronicleMap` for the `put`, `get`, `remove` and `iterate` operations.
-
-> TODO - Results pending

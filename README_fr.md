@@ -24,28 +24,26 @@
     - [HashMap vs IntIntMap](#hashmap-vs-intintmap)
     - [ArrayList vs HPPC IntArrayList](#arraylist-vs-hppc-intarraylist)
     - [HashSet vs HPPC IntHashSet](#hashset-vs-hppc-inthashset)
-  - [Chronicle Map](#chronicle-map)
-    - [HashMap vs ChronicleMap](#hashmap-vs-chroniclemap)
 
 ---
 
 ## Description
 
-Ce dépôt contient des benchmarks JMH (Java Microbenchmark Harness) comparant les performances des collections standards de java.util avec leurs équivalents optimisés ([fastutil](https://github.com/vigna/fastutil), [agrona](https://github.com/aeron-io/agrona), [eclipse-collections](https://github.com/eclipse-collections/eclipse-collections), [HPPC](https://github.com/carrotsearch/hppc), [Chronicle Map](https://github.com/OpenHFT/Chronicle-Map)).
+Ce dépôt contient des benchmarks JMH (Java Microbenchmark Harness) comparant les performances des collections standards de java.util avec leurs équivalents optimisés ([fastutil](https://github.com/vigna/fastutil), [agrona](https://github.com/aeron-io/agrona), [eclipse-collections](https://github.com/eclipse-collections/eclipse-collections), [HPPC](https://github.com/carrotsearch/hppc)).
 
 Opérations testées : `add`/`put`, `get`/`contains`, `remove` et `iterate`.
 
 ## Environnement
 
-- **OS** : Win10
-- **CPU** : i7-7700HQ
+- **OS** : Linux (WSL2)
+- **CPU** : AMD Ryzen 9 9950X3D
 - **RAM** : 32GB
-- **JDK** : 21
+- **JDK** : 25
 - **JMH** : 1.37
 
 ## Prérequis
 
-- Java 21
+- Java 25
 - Maven 3.6.3 ou plus (ou utiliser le wrapper)
 
 ## Installation
@@ -649,11 +647,3 @@ Les tableaux ci-dessous présentent les résultats du benchmark comparant `java.
 - **contains** : `IntHashSet` est **1,52 à 2,21x plus rapide** sur la plupart des tailles, avec des performances quasi identiques à 10 000 (~0,97x).
 - **remove** : `IntHashSet` est **légèrement plus rapide** sur toutes les tailles (~1,04 à 1,41x), avec le meilleur gain à 100 éléments.
 - **iterate** : `HashSet` est **plus rapide** sur toutes les tailles (~1,1 à 1,8x), indiquant que le `IntHashSet` HPPC a un surcoût d'itération plus élevé.
-
-### Chronicle Map
-
-#### HashMap vs ChronicleMap
-
-Les tableaux ci-dessous présentent les résultats du benchmark comparant `java.util.HashMap<Integer, Integer>` et `net.openhft.chronicle.map.ChronicleMap` pour les opérations `put`, `get`, `remove` et `iterate`.
-
-> TODO - Résultats en attente

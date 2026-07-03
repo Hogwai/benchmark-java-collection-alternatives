@@ -6,7 +6,7 @@ import org.openjdk.jmh.runner.options.OptionsBuilder;
 
 public class BenchmarkRunner {
 
-    public static void main(String[] args) throws Exception {
+    static void main() throws Exception {
         Options options = new OptionsBuilder()
                 .include("com.hogwai.*")
                 .build();
