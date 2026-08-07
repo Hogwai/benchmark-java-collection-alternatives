@@ -71,12 +71,13 @@ mvn clean install
 ### Command Line
 
 ```bash
-mvn clean package && java -jar target/benchmarks.jar
+mvn clean package && java -jar target/benchmarks.jar -wi 2 -w 100ms -i 5 -r 100ms -f 1
 ```
 
 ### IntelliJ
 
-To run the benchmarks directly from IntelliJ, you need to install the [JMH Java Microbenchmark Harness](https://plugins.jetbrains.com/plugin/7529-jmh-java-microbenchmark-harness) plugin.
+To run the benchmarks directly from IntelliJ, you need to install the [JMH Java Microbenchmark Harness](https://plugins.jetbrains.com/plugin/7529-jmh-java-microbenchmark-harness) plugin. 
+`BenchmarkRunner` uses the same profile: 2 warm-up iterations of 100 ms, 5 measurement iterations of 100 ms, and 1 fork.
 
 ## Results
 
