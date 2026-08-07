@@ -82,8 +82,6 @@ To run the benchmarks directly from IntelliJ, you need to install the [JMH Java 
 
 ### fastutil
 
-Times are in microseconds (µs/op), measured with JMH (2 warm-up iterations, 5 measurement iterations, 1 fork).
-
 #### HashSet vs IntOpenHashSet
 
 The tables below present the benchmark results comparing `java.util.HashSet<Integer>` and `it.unimi.dsi.fastutil.ints.IntOpenHashSet` for the `add`, `contains` (hit/miss), `remove`, `iterate`, `addAll`, `removeIf` and `clear` operations.
@@ -467,8 +465,6 @@ The tables below present the benchmark results comparing `java.util.HashMap<Inte
 
 ### agrona
 
-Times are in microseconds (µs/op), measured with JMH (2 warm-up iterations, 5 measurement iterations, 1 fork).
-
 #### ArrayList vs Agrona IntArrayList
 
 The tables below present the benchmark results comparing `java.util.ArrayList<Integer>` and `org.agrona.collections.IntArrayList` for the `add`, `get`, `contains` (hit/miss), `indexOf` (hit/miss), `set`, insertions and deletions at the beginning and middle, `remove` at the end, `iterate` and `clear` operations. Note that sorting is not available for Agrona's `IntArrayList`.
@@ -841,8 +837,6 @@ The tables below present the benchmark results comparing `java.util.HashSet<Inte
 - **clear**: `agrona.IntHashSet` is **3.91x to 7.85x faster** at all sizes, with the largest gain at 10,000 elements.
 
 ### eclipse-collections
-
-Times are in microseconds (µs/op), measured with JMH (2 warm-up iterations, 5 measurement iterations, 1 fork).
 
 #### HashSet vs Eclipse IntHashSet
 
@@ -1226,8 +1220,6 @@ The tables below present the benchmark results comparing `java.util.HashMap<Inte
 - **clear**: `Eclipse IntIntHashMap` is **1.37x to 4.20x faster** at all sizes, with the largest gain at 1,000 elements.
 
 ### HPPC
-
-Times are in microseconds (µs/op), measured with JMH (2 warm-up iterations, 5 measurement iterations, 1 fork).
 
 #### HashMap vs IntIntMap
 
