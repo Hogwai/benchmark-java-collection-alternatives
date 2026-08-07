@@ -15,23 +15,38 @@ import java.util.concurrent.TimeUnit;
 @Fork(2)
 public class IntHashSetVsHashSet {
 
+    private static final float LOAD_FACTOR = 0.65f;
+
     @Param({"100", "1000", "10000", "100000"})
     public int size;
 
     private HashSet<Integer> javaHashSet;
     private IntHashSet agronaIntHashSet;
+    private HashSet<Integer> javaHashSetWork;
+    private IntHashSet agronaIntHashSetWork;
     private int[] data;
+
+    private static int capacityFor(int size) {
+        return (int) Math.ceil(size / LOAD_FACTOR);
+    }
 
     @Setup
     public void setup() {
         javaHashSet = HashSet.newHashSet(size);
-        agronaIntHashSet = new IntHashSet();
+        agronaIntHashSet = new IntHashSet(capacityFor(size));
         data = new int[size];
         for (int i = 0; i < size; i++) {
             data[i] = i;
             javaHashSet.add(i);
             agronaIntHashSet.add(i);
         }
+    }
+
+    @Setup(Level.Invocation)
+    public void setupInvocation() {
+        javaHashSetWork = new HashSet<>(javaHashSet);
+        agronaIntHashSetWork = new IntHashSet(capacityFor(size));
+        agronaIntHashSet.forEachInt(agronaIntHashSetWork::add);
     }
 
     @Benchmark
@@ -45,10 +60,24 @@ public class IntHashSetVsHashSet {
 
     @Benchmark
     public void agronaIntHashSetAdd(Blackhole blackhole) {
-        IntHashSet set = new IntHashSet();
+        IntHashSet set = new IntHashSet(capacityFor(size));
         for (int i = 0; i < size; i++) {
             set.add(data[i]);
         }
+        blackhole.consume(set);
+    }
+
+    @Benchmark
+    public void javaHashSetAddAll(Blackhole blackhole) {
+        HashSet<Integer> set = HashSet.newHashSet(size);
+        set.addAll(javaHashSet);
+        blackhole.consume(set);
+    }
+
+    @Benchmark
+    public void agronaIntHashSetAddAll(Blackhole blackhole) {
+        IntHashSet set = new IntHashSet(capacityFor(size));
+        set.addAll(agronaIntHashSet);
         blackhole.consume(set);
     }
 
@@ -67,8 +96,22 @@ public class IntHashSetVsHashSet {
     }
 
     @Benchmark
+    public void javaHashSetContainsMiss(Blackhole blackhole) {
+        for (int i = 0; i < size; i++) {
+            blackhole.consume(javaHashSet.contains(size + i));
+        }
+    }
+
+    @Benchmark
+    public void agronaIntHashSetContainsMiss(Blackhole blackhole) {
+        for (int i = 0; i < size; i++) {
+            blackhole.consume(agronaIntHashSet.contains(size + i));
+        }
+    }
+
+    @Benchmark
     public void javaHashSetRemove(Blackhole blackhole) {
-        HashSet<Integer> set = new HashSet<>(javaHashSet);
+        HashSet<Integer> set = javaHashSetWork;
         for (int i = 0; i < size; i++) {
             set.remove(data[i]);
         }
@@ -77,11 +120,38 @@ public class IntHashSetVsHashSet {
 
     @Benchmark
     public void agronaIntHashSetRemove(Blackhole blackhole) {
-        IntHashSet set = new IntHashSet();
-        agronaIntHashSet.forEach(set::add);
+        IntHashSet set = agronaIntHashSetWork;
         for (int i = 0; i < size; i++) {
             set.remove(data[i]);
         }
+        blackhole.consume(set);
+    }
+
+    @Benchmark
+    public void javaHashSetRemoveIf(Blackhole blackhole) {
+        HashSet<Integer> set = javaHashSetWork;
+        set.removeIf(v -> v % 2 == 0);
+        blackhole.consume(set);
+    }
+
+    @Benchmark
+    public void agronaIntHashSetRemoveIf(Blackhole blackhole) {
+        IntHashSet set = agronaIntHashSetWork;
+        set.removeIfInt(v -> v % 2 == 0);
+        blackhole.consume(set);
+    }
+
+    @Benchmark
+    public void javaHashSetClear(Blackhole blackhole) {
+        HashSet<Integer> set = javaHashSetWork;
+        set.clear();
+        blackhole.consume(set);
+    }
+
+    @Benchmark
+    public void agronaIntHashSetClear(Blackhole blackhole) {
+        IntHashSet set = agronaIntHashSetWork;
+        set.clear();
         blackhole.consume(set);
     }
 
@@ -92,6 +162,6 @@ public class IntHashSetVsHashSet {
 
     @Benchmark
     public void agronaIntHashSetIterate(Blackhole blackhole) {
-        agronaIntHashSet.forEach(blackhole::consume);
+        agronaIntHashSet.forEachInt(blackhole::consume);
     }
 }

@@ -22,6 +22,12 @@ public class IntSetVsHashSet {
     private HashSet<Integer> javaHashSet;
     private IntSet fastUtilSet;
     private int[] data;
+    private HashSet<Integer> javaHashSetRemoveIfWork;
+    private IntSet fastUtilSetRemoveIfWork;
+    private HashSet<Integer> javaHashSetClearWork;
+    private IntSet fastUtilSetClearWork;
+    private HashSet<Integer> javaHashSetRemoveWork;
+    private IntSet fastUtilSetRemoveWork;
 
     @Setup
     public void setup() {
@@ -33,6 +39,16 @@ public class IntSetVsHashSet {
             javaHashSet.add(i);
             fastUtilSet.add(i);
         }
+    }
+
+    @Setup(Level.Invocation)
+    public void setupInvocation() {
+        javaHashSetRemoveIfWork = new HashSet<>(javaHashSet);
+        fastUtilSetRemoveIfWork = new IntOpenHashSet(fastUtilSet);
+        javaHashSetClearWork = new HashSet<>(javaHashSet);
+        fastUtilSetClearWork = new IntOpenHashSet(fastUtilSet);
+        javaHashSetRemoveWork = new HashSet<>(javaHashSet);
+        fastUtilSetRemoveWork = new IntOpenHashSet(fastUtilSet);
     }
 
     @Benchmark
@@ -69,7 +85,7 @@ public class IntSetVsHashSet {
 
     @Benchmark
     public void javaHashSetRemove(Blackhole blackhole) {
-        HashSet<Integer> set = new HashSet<>(javaHashSet);
+        HashSet<Integer> set = javaHashSetRemoveWork;
         for (int i = 0; i < size; i++) {
             set.remove(data[i]);
         }
@@ -78,7 +94,7 @@ public class IntSetVsHashSet {
 
     @Benchmark
     public void fastUtilSetRemove(Blackhole blackhole) {
-        IntSet set = new IntOpenHashSet(fastUtilSet);
+        IntSet set = fastUtilSetRemoveWork;
         for (int i = 0; i < size; i++) {
             set.remove(data[i]);
         }
@@ -93,5 +109,61 @@ public class IntSetVsHashSet {
     @Benchmark
     public void fastUtilSetIterate(Blackhole blackhole) {
         fastUtilSet.forEach(blackhole::consume);
+    }
+
+    @Benchmark
+    public void javaHashSetContainsMiss(Blackhole blackhole) {
+        for (int i = 0; i < size; i++) {
+            blackhole.consume(javaHashSet.contains(data[i] + size));
+        }
+    }
+
+    @Benchmark
+    public void fastUtilSetContainsMiss(Blackhole blackhole) {
+        for (int i = 0; i < size; i++) {
+            blackhole.consume(fastUtilSet.contains(data[i] + size));
+        }
+    }
+
+    @Benchmark
+    public void javaHashSetAddAll(Blackhole blackhole) {
+        HashSet<Integer> set = HashSet.newHashSet(size);
+        set.addAll(javaHashSet);
+        blackhole.consume(set);
+    }
+
+    @Benchmark
+    public void fastUtilSetAddAll(Blackhole blackhole) {
+        IntSet set = new IntOpenHashSet(size);
+        set.addAll(fastUtilSet);
+        blackhole.consume(set);
+    }
+
+    @Benchmark
+    public void javaHashSetRemoveIf(Blackhole blackhole) {
+        HashSet<Integer> set = javaHashSetRemoveIfWork;
+        set.removeIf(v -> v % 2 == 0);
+        blackhole.consume(set);
+    }
+
+    @Benchmark
+    public void fastUtilSetRemoveIf(Blackhole blackhole) {
+        IntSet set = fastUtilSetRemoveIfWork;
+        set.removeIf(v -> v % 2 == 0);
+        blackhole.consume(set);
+    }
+
+    @Benchmark
+    public void javaHashSetClear(Blackhole blackhole) {
+        HashSet<Integer> set = javaHashSetClearWork;
+        set.clear();
+        blackhole.consume(set);
+    }
+
+    @Benchmark
+    public void fastUtilSetClear(Blackhole blackhole) {
+        IntSet set = fastUtilSetClearWork;
+        set.clear();
+        blackhole.consume(set);
     }
 }
