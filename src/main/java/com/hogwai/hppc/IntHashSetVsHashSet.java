@@ -1,6 +1,7 @@
 package com.hogwai.hppc;
 
 import com.carrotsearch.hppc.IntHashSet;
+import com.carrotsearch.hppc.cursors.IntCursor;
 import org.openjdk.jmh.annotations.*;
 import org.openjdk.jmh.infra.Blackhole;
 
@@ -21,6 +22,12 @@ public class IntHashSetVsHashSet {
     private HashSet<Integer> javaHashSet;
     private IntHashSet hppcIntHashSet;
     private int[] data;
+    private HashSet<Integer> javaHashSetRemoveWork;
+    private IntHashSet hppcIntHashSetRemoveWork;
+    private HashSet<Integer> javaHashSetRemoveIfWork;
+    private IntHashSet hppcIntHashSetRemoveAllWork;
+    private HashSet<Integer> javaHashSetClearWork;
+    private IntHashSet hppcIntHashSetClearWork;
 
     @Setup
     public void setup() {
@@ -32,6 +39,21 @@ public class IntHashSetVsHashSet {
             javaHashSet.add(i);
             hppcIntHashSet.add(i);
         }
+    }
+
+    @Setup(Level.Invocation)
+    public void setupInvocation() {
+        javaHashSetRemoveWork = new HashSet<>(javaHashSet);
+        hppcIntHashSetRemoveWork = new IntHashSet(size);
+        hppcIntHashSetRemoveWork.addAll(hppcIntHashSet);
+
+        javaHashSetRemoveIfWork = new HashSet<>(javaHashSet);
+        hppcIntHashSetRemoveAllWork = new IntHashSet(size);
+        hppcIntHashSetRemoveAllWork.addAll(hppcIntHashSet);
+
+        javaHashSetClearWork = new HashSet<>(javaHashSet);
+        hppcIntHashSetClearWork = new IntHashSet(size);
+        hppcIntHashSetClearWork.addAll(hppcIntHashSet);
     }
 
     @Benchmark
@@ -68,23 +90,18 @@ public class IntHashSetVsHashSet {
 
     @Benchmark
     public void javaHashSetRemove(Blackhole blackhole) {
-        HashSet<Integer> set = new HashSet<>(javaHashSet);
         for (int i = 0; i < size; i++) {
-            set.remove(data[i]);
+            javaHashSetRemoveWork.remove(data[i]);
         }
-        blackhole.consume(set);
+        blackhole.consume(javaHashSetRemoveWork);
     }
 
     @Benchmark
     public void hppcIntHashSetRemove(Blackhole blackhole) {
-        IntHashSet set = new IntHashSet(size);
-        for (var c = hppcIntHashSet.iterator(); c.hasNext(); ) {
-            set.add(c.next().value);
-        }
         for (int i = 0; i < size; i++) {
-            set.remove(data[i]);
+            hppcIntHashSetRemoveWork.remove(data[i]);
         }
-        blackhole.consume(set);
+        blackhole.consume(hppcIntHashSetRemoveWork);
     }
 
     @Benchmark
@@ -94,8 +111,60 @@ public class IntHashSetVsHashSet {
 
     @Benchmark
     public void hppcIntHashSetIterate(Blackhole blackhole) {
-        for (var c = hppcIntHashSet.iterator(); c.hasNext(); ) {
-            blackhole.consume(c.next().value);
+        for (IntCursor intCursor : hppcIntHashSet) {
+            blackhole.consume(intCursor.value);
         }
+    }
+
+    @Benchmark
+    public void javaHashSetContainsMiss(Blackhole blackhole) {
+        for (int i = 0; i < size; i++) {
+            blackhole.consume(javaHashSet.contains(data[i] + size));
+        }
+    }
+
+    @Benchmark
+    public void hppcIntHashSetContainsMiss(Blackhole blackhole) {
+        for (int i = 0; i < size; i++) {
+            blackhole.consume(hppcIntHashSet.contains(data[i] + size));
+        }
+    }
+
+    @Benchmark
+    public void javaHashSetAddAll(Blackhole blackhole) {
+        HashSet<Integer> set = HashSet.newHashSet(size);
+        set.addAll(javaHashSet);
+        blackhole.consume(set);
+    }
+
+    @Benchmark
+    public void hppcIntHashSetAddAll(Blackhole blackhole) {
+        IntHashSet set = new IntHashSet(size);
+        set.addAll(hppcIntHashSet);
+        blackhole.consume(set);
+    }
+
+    @Benchmark
+    public void javaHashSetRemoveIf(Blackhole blackhole) {
+        javaHashSetRemoveIfWork.removeIf(v -> (v & 1) == 0);
+        blackhole.consume(javaHashSetRemoveIfWork);
+    }
+
+    @Benchmark
+    public void hppcIntHashSetRemoveAll(Blackhole blackhole) {
+        hppcIntHashSetRemoveAllWork.removeAll(v -> (v & 1) == 0);
+        blackhole.consume(hppcIntHashSetRemoveAllWork);
+    }
+
+    @Benchmark
+    public void javaHashSetClear(Blackhole blackhole) {
+        javaHashSetClearWork.clear();
+        blackhole.consume(javaHashSetClearWork);
+    }
+
+    @Benchmark
+    public void hppcIntHashSetClear(Blackhole blackhole) {
+        hppcIntHashSetClearWork.clear();
+        blackhole.consume(hppcIntHashSetClearWork);
     }
 }
