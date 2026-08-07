@@ -14,7 +14,7 @@ public class BenchmarkRunner {
                 .warmupTime(TimeValue.milliseconds(100))
                 .measurementIterations(5)
                 .measurementTime(TimeValue.milliseconds(100))
-                .forks(1)
+                .forks(2)
                 .build();
         new Runner(options).run();
     }
